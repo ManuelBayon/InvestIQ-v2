@@ -115,6 +115,11 @@ class CancelOrder:
 
     order_id targets one order or bracket leg; command_id identifies this
     request. Prior executions remain valid and further fills may race it.
+
+    Cancellation may propagate to attached orders depending on the broker
+    and fill state. Observe each leg's status independently. In an IBKR TWS
+    Paper run, one request targeting the parent of an unfilled bracket
+    cancelled the parent, the take-profit and the stop-loss.
     """
     command_id: CommandId
     order_id: OrderId
