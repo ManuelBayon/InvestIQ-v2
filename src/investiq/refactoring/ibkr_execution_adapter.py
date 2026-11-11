@@ -13,7 +13,7 @@ from investiq.contracts.commands.orders import (
 )
 from investiq.refactoring.execution_port import ExecutionPort, OrderCommand
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
-from investiq.refactoring.ibkr_order_mapping import build_order, build_bracket_orders
+from investiq.refactoring.ibkr_order_mapping import build_order, build_bracket_orders, build_modified_order
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry
 
 
@@ -53,6 +53,7 @@ class IBKRExecutionAdapter(ExecutionPort):
         self._on_order_status = on_order_status
         self._on_fill = on_fill
         self._on_commission_report = on_commission_report
+
 
     def dispatch(self, command: OrderCommand) -> None:
         """Schedule a recognized command without waiting for broker acceptance.
@@ -107,14 +108,20 @@ class IBKRExecutionAdapter(ExecutionPort):
             self._cancel_order(command)
             return
 
+        if isinstance(command, ModifyOrder):
+            self._modify_order(command)
+            return
+
         raise NotImplementedError(
             f"IBKR command execution is not implemented yet: {type(command).__name__}"
         )
+
 
     def _subscribe_to_trade(self, trade: Trade) -> None:
         trade.statusEvent += self._on_order_status
         trade.fillEvent += self._on_fill
         trade.commissionReportEvent += self._on_commission_report
+
 
     def _submit_order(self, command: SubmitOrder) -> None:
         """Submit an order and subscribe to its Trade on the IBKR loop."""
@@ -165,7 +172,17 @@ class IBKRExecutionAdapter(ExecutionPort):
             self._registry.attach_trade(order_id, trade)
             self._subscribe_to_trade(trade)
 
+
     def _cancel_order(self, command: CancelOrder) -> None:
         """Request cancellation on the owning IBKR event loop."""
         trade = self._registry.get_trade(command.order_id)
         self._ib.client.cancelOrder(trade.order.orderId)
+
+
+    def _modify_order(self, command: ModifyOrder) -> None:
+        """Request an update to an existing order on the IBKR loop."""
+        trade = self._registry.get_trade(command.order_id)
+        if trade.isDone():
+            raise RuntimeError(f"Order is already done: {command.order_id.value}")
+        updated = build_modified_order(trade.order, command)
+        self._ib.placeOrder(trade.contract, updated)

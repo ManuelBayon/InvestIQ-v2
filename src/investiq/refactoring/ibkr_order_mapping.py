@@ -1,11 +1,12 @@
 """Translate canonical single-order specifications into IBKR orders."""
-
+from copy import deepcopy
 from decimal import Decimal
 from math import isfinite
 
 from ib_insync import LimitOrder, MarketOrder, Order, StopOrder
 from ib_insync.util import UNSET_DOUBLE
 
+from investiq.contracts.commands.orders import ModifyOrder
 from investiq.contracts.identities import OrderId
 from investiq.contracts.orders.execution import Limit, Market, StopMarket
 from investiq.contracts.orders.specifications import OrderSpec
@@ -81,3 +82,24 @@ def build_bracket_orders(
         prepared.append((order_id, order))
 
     return prepared
+
+def build_modified_order(current: Order, command: ModifyOrder) -> Order:
+    """Copy the current IBKR order and apply the requested changes."""
+    updated = deepcopy(current)
+
+    if command.total_quantity is not None:
+        updated.totalQuantity = _to_ib_number(command.total_quantity)
+
+    execution = command.new_execution
+
+    if isinstance(execution, Limit):
+        if current.orderType != "LMT":
+            raise ValueError("Cannot apply a limit price to a non-limit order")
+        updated.lmtPrice = _to_ib_number(execution.limit_price)
+
+    elif isinstance(execution, StopMarket):
+        if current.orderType != "STP":
+            raise ValueError("Cannot apply a stop price to a non-stop order")
+        updated.auxPrice = _to_ib_number(execution.stop_price)
+
+    return updated
