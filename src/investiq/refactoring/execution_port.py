@@ -2,7 +2,7 @@
 
 from typing import Protocol, TypeAlias
 
-from investiq.contracts.commands.orders import (
+from investiq.refactoring.contracts.commands.orders import (
     CancelOrder,
     ModifyOrder,
     SubmitBracket,

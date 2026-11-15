@@ -4,9 +4,9 @@ from decimal import Decimal
 import pytest
 from ib_insync.util import UNSET_DOUBLE
 
-from investiq.contracts.orders.execution import Limit, Market, StopMarket
-from investiq.contracts.orders.specifications import OrderSpec
-from investiq.contracts.orders.types import Side, TimeInForce
+from investiq.refactoring.contracts import Limit, Market, StopMarket
+from investiq.refactoring.contracts.orders.specifications import OrderSpec
+from investiq.refactoring.contracts.orders.types import Side, TimeInForce
 from investiq.refactoring.ibkr_order_mapping import build_order
 
 

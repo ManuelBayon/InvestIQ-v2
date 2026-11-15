@@ -4,9 +4,9 @@ from decimal import Decimal
 import pytest
 from ib_insync import LimitOrder, Order, StopOrder
 
-from investiq.contracts.commands.orders import ModifyOrder
-from investiq.contracts.identities import CommandId, OrderId
-from investiq.contracts.orders.execution import Limit, StopMarket
+from investiq.refactoring.contracts.commands.orders import ModifyOrder
+from investiq.refactoring.contracts import CommandId, OrderId
+from investiq.refactoring.contracts import Limit, StopMarket
 from investiq.refactoring.ibkr_order_mapping import build_modified_order
 
 

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import TypeAlias
-from investiq.contracts._validation import require_decimal
+from investiq.refactoring.contracts._validation import require_decimal
 
 
 @dataclass(frozen=True, slots=True)

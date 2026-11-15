@@ -6,10 +6,10 @@ from math import isfinite
 from ib_insync import LimitOrder, MarketOrder, Order, StopOrder
 from ib_insync.util import UNSET_DOUBLE
 
-from investiq.contracts.commands.orders import ModifyOrder
-from investiq.contracts.identities import OrderId
-from investiq.contracts.orders.execution import Limit, Market, StopMarket
-from investiq.contracts.orders.specifications import OrderSpec
+from investiq.refactoring.contracts.commands.orders import ModifyOrder
+from investiq.refactoring.contracts import OrderId
+from investiq.refactoring.contracts import Limit, Market, StopMarket
+from investiq.refactoring.contracts.orders.specifications import OrderSpec
 
 
 def _to_ib_number(value: Decimal) -> float:

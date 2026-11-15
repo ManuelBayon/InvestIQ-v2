@@ -2,13 +2,12 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
-from investiq.contracts._validation import require_decimal
-from investiq.contracts.identities import OrderId
-from investiq.contracts.orders.types import OrderStatus
+from investiq.refactoring.contracts.identities import OrderId
+from investiq.refactoring.contracts.orders.types import OrderStatus
 from datetime import datetime
-from investiq.contracts._validation import require_decimal, require_text, require_utc
-from investiq.contracts.orders.types import Side
-from investiq.contracts._validation import require_decimal, require_text
+from investiq.refactoring.contracts._validation import require_utc
+from investiq.refactoring.contracts.orders.types import Side
+from investiq.refactoring.contracts._validation import require_decimal, require_text
 
 
 @dataclass(frozen=True, slots=True)

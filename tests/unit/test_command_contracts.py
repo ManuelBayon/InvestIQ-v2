@@ -5,23 +5,23 @@ from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from investiq.contracts.orders.specifications import BracketSpec
-from investiq.contracts.envelopes import CommandEnvelope
-from investiq.contracts.identities import CommandId
-from investiq.contracts.commands.orders import CancelOrder
-from investiq.contracts.commands.orders import ModifyOrder
-from investiq.contracts.commands.orders import SubmitBracket
-from investiq.contracts.commands.orders import SubmitOrder
-from investiq.contracts.messages import Event
-from investiq.contracts.envelopes import EventEnvelope
-from investiq.contracts.identities import EventRef
-from investiq.contracts.orders.execution import Limit, Market, StopMarket
-from investiq.contracts.inputs.market import MarketTradeReceived
-from investiq.contracts.identities import OrderId
-from investiq.contracts.orders.specifications import OrderSpec
-from investiq.contracts.messages import RecordedCommand
-from investiq.contracts.orders.types import Side
-from investiq.contracts.orders.types import TimeInForce
+from investiq.refactoring.contracts.orders.specifications import BracketSpec
+from investiq.refactoring.contracts import CommandEnvelope
+from investiq.refactoring.contracts import CommandId
+from investiq.refactoring.contracts.commands.orders import CancelOrder
+from investiq.refactoring.contracts.commands.orders import ModifyOrder
+from investiq.refactoring.contracts.commands.orders import SubmitBracket
+from investiq.refactoring.contracts.commands.orders import SubmitOrder
+from investiq.refactoring.contracts.messages import Event
+from investiq.refactoring.contracts import EventEnvelope
+from investiq.refactoring.contracts import EventRef
+from investiq.refactoring.contracts import Limit, Market, StopMarket
+from investiq.refactoring.contracts.inputs import MarketTradeReceived
+from investiq.refactoring.contracts import OrderId
+from investiq.refactoring.contracts.orders.specifications import OrderSpec
+from investiq.refactoring.contracts.messages import RecordedCommand
+from investiq.refactoring.contracts.orders.types import Side
+from investiq.refactoring.contracts.orders.types import TimeInForce
 
 
 class CommandContractTests(unittest.TestCase):

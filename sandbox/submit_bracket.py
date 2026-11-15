@@ -6,11 +6,11 @@ from uuid import uuid4
 
 from ib_insync import IB, Stock, Trade, Fill, CommissionReport
 
-from investiq.contracts.commands.orders import SubmitBracket
-from investiq.contracts.identities import CommandId, OrderId
-from investiq.contracts.orders.execution import Limit, StopMarket, Market
-from investiq.contracts.orders.specifications import OrderSpec, BracketSpec
-from investiq.contracts.orders.types import Side, TimeInForce
+from investiq.refactoring.contracts.commands.orders import SubmitBracket
+from investiq.refactoring.contracts import CommandId, OrderId
+from investiq.refactoring.contracts import Limit, StopMarket, Market
+from investiq.refactoring.contracts.orders.specifications import OrderSpec, BracketSpec
+from investiq.refactoring.contracts.orders.types import Side, TimeInForce
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry

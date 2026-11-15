@@ -3,16 +3,16 @@ from decimal import Decimal
 
 import pytest
 
-from investiq.contracts.commands.orders import (
+from investiq.refactoring.contracts.commands.orders import (
     CancelOrder,
     ModifyOrder,
     SubmitBracket,
     SubmitOrder,
 )
-from investiq.contracts.identities import CommandId, OrderId
-from investiq.contracts.orders.execution import Limit, Market, StopMarket
-from investiq.contracts.orders.specifications import BracketSpec, OrderSpec
-from investiq.contracts.orders.types import Side, TimeInForce
+from investiq.refactoring.contracts import CommandId, OrderId
+from investiq.refactoring.contracts import Limit, Market, StopMarket
+from investiq.refactoring.contracts.orders.specifications import BracketSpec, OrderSpec
+from investiq.refactoring.contracts.orders.types import Side, TimeInForce
 
 
 COMMAND_ID = CommandId("command-1")

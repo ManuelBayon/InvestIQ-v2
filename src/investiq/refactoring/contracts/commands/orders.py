@@ -1,13 +1,13 @@
 """Canonical order execution requests."""
 from collections.abc import Iterator
 from dataclasses import dataclass
-from investiq.contracts.identities import CommandId
-from investiq.contracts.identities import OrderId
-from investiq.contracts.orders.specifications import OrderSpec
-from investiq.contracts.orders.specifications import BracketSpec
+from investiq.refactoring.contracts.identities import CommandId
+from investiq.refactoring.contracts.identities import OrderId
+from investiq.refactoring.contracts.orders.specifications import OrderSpec
+from investiq.refactoring.contracts.orders.specifications import BracketSpec
 from decimal import Decimal
-from investiq.contracts._validation import require_decimal
-from investiq.contracts.orders.execution import Limit, StopMarket
+from investiq.refactoring.contracts._validation import require_decimal
+from investiq.refactoring.contracts.orders.execution import Limit, StopMarket
 
 
 @dataclass(frozen=True, slots=True)

@@ -2,11 +2,11 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
-from investiq.contracts._validation import require_decimal, require_text
-from investiq.contracts.orders.execution import ExecutionSpec, Limit, Market, StopMarket
-from investiq.contracts.orders.types import Side
-from investiq.contracts.orders.types import TimeInForce
-from investiq.contracts.orders.execution import Limit, Market, StopMarket
+from investiq.refactoring.contracts._validation import require_decimal, require_text
+from investiq.refactoring.contracts.orders.execution import ExecutionSpec
+from investiq.refactoring.contracts.orders.types import Side
+from investiq.refactoring.contracts.orders.types import TimeInForce
+from investiq.refactoring.contracts.orders.execution import Limit, Market, StopMarket
 
 
 @dataclass(frozen=True, slots=True)

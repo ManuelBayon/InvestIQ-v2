@@ -3,9 +3,9 @@ from decimal import Decimal
 
 import pytest
 
-from investiq.contracts.orders.execution import Limit, Market
-from investiq.contracts.orders.specifications import BracketSpec, OrderSpec
-from investiq.contracts.orders.types import Side, TimeInForce
+from investiq.refactoring.contracts import Limit, Market
+from investiq.refactoring.contracts.orders.specifications import BracketSpec, OrderSpec
+from investiq.refactoring.contracts.orders.types import Side, TimeInForce
 
 
 ENTRY = OrderSpec("MNQ", Side.BUY, Decimal("2"), Market(), TimeInForce.DAY)

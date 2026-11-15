@@ -5,9 +5,9 @@ from unittest.mock import Mock
 
 from ib_insync import CommissionReport, Execution, Fill, IB, Stock, Trade
 
-from investiq.contracts.identities import OrderId
-from investiq.contracts.inputs.broker import ExecutionReceived
-from investiq.contracts.orders.types import Side
+from investiq.refactoring.contracts import OrderId
+from investiq.refactoring.contracts.inputs import ExecutionReceived
+from investiq.refactoring.contracts.orders.types import Side
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry

@@ -1,7 +1,7 @@
 import pytest
 from ib_insync import Order, Trade
 
-from investiq.contracts.identities import OrderId
+from investiq.refactoring.contracts import OrderId
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry
 
 

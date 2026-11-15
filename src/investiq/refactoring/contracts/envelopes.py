@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from investiq.contracts._validation import require_utc
-from investiq.contracts.identities import EventRef
+from investiq.refactoring.contracts._validation import require_utc
+from investiq.refactoring.contracts.identities import EventRef
 
 
 @dataclass(frozen=True, slots=True)

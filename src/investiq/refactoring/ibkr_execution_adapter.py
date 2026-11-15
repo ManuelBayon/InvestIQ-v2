@@ -8,15 +8,15 @@ from decimal import Decimal
 from ib_insync import IB, CommissionReport, Fill, Trade
 from ib_insync.util import UNSET_DOUBLE
 
-from investiq.contracts.commands.orders import (
+from investiq.refactoring.contracts.commands.orders import (
     CancelOrder,
     ModifyOrder,
     SubmitBracket,
     SubmitOrder,
 )
-from investiq.contracts.identities import OrderId
-from investiq.contracts.inputs.broker import ExecutionReceived, ExecutionCommissionReceived, OrderStatusReceived
-from investiq.contracts.orders.types import Side, OrderStatus
+from investiq.refactoring.contracts import OrderId
+from investiq.refactoring.contracts.inputs import ExecutionReceived, ExecutionCommissionReceived, OrderStatusReceived
+from investiq.refactoring.contracts.orders.types import Side, OrderStatus
 from investiq.refactoring.execution_port import ExecutionPort, OrderCommand
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_mapping import build_order, build_bracket_orders, build_modified_order

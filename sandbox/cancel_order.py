@@ -4,13 +4,13 @@ import asyncio
 from decimal import Decimal
 from uuid import uuid4
 
-from ib_insync import IB, Stock, Trade, OrderStatus, Future
+from ib_insync import IB, Trade, OrderStatus, Future
 
-from investiq.contracts.commands.orders import CancelOrder, SubmitOrder
-from investiq.contracts.identities import CommandId, OrderId
-from investiq.contracts.orders.execution import Limit
-from investiq.contracts.orders.specifications import OrderSpec
-from investiq.contracts.orders.types import Side, TimeInForce
+from investiq.refactoring.contracts.commands.orders import CancelOrder, SubmitOrder
+from investiq.refactoring.contracts import CommandId, OrderId
+from investiq.refactoring.contracts import Limit
+from investiq.refactoring.contracts.orders.specifications import OrderSpec
+from investiq.refactoring.contracts.orders.types import Side, TimeInForce
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry

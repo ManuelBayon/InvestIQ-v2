@@ -1,7 +1,7 @@
 """Canonical event and order/request identities."""
 
 from dataclasses import dataclass
-from investiq.contracts._validation import require_text
+from investiq.refactoring.contracts._validation import require_text
 
 
 @dataclass(frozen=True, slots=True)

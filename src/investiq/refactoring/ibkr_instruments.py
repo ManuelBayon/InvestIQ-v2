@@ -9,7 +9,10 @@ from ib_insync import Contract
 class IBKRInstruments:
     """Hold the configured IBKR contract for each canonical symbol."""
 
-    def __init__(self, contracts: Mapping[str, Contract]) -> None:
+    def __init__(
+            self,
+            contracts: Mapping[str, Contract]
+    ) -> None:
         self._contracts = {
             symbol: deepcopy(contract)
             for symbol, contract in contracts.items()

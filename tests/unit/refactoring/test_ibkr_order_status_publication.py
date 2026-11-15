@@ -5,9 +5,9 @@ from unittest.mock import Mock
 import pytest
 from ib_insync import IB, Stock, Trade
 
-from investiq.contracts.identities import OrderId
-from investiq.contracts.inputs.broker import OrderStatusReceived
-from investiq.contracts.orders.types import OrderStatus
+from investiq.refactoring.contracts import OrderId
+from investiq.refactoring.contracts.inputs import OrderStatusReceived
+from investiq.refactoring.contracts.orders.types import OrderStatus
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry

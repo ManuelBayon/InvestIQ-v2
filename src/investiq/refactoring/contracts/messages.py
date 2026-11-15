@@ -2,16 +2,16 @@
 
 from dataclasses import dataclass
 from typing import Generic, TypeVar
-from investiq.contracts.envelopes import EventEnvelope
-from investiq.contracts.inputs.market import MarketTradeReceived
-from investiq.contracts.inputs.broker import OrderStatusReceived
-from investiq.contracts.inputs.broker import ExecutionReceived
-from investiq.contracts.inputs.broker import ExecutionCommissionReceived
-from investiq.contracts.envelopes import CommandEnvelope
-from investiq.contracts.commands.orders import SubmitOrder
-from investiq.contracts.commands.orders import SubmitBracket
-from investiq.contracts.commands.orders import ModifyOrder
-from investiq.contracts.commands.orders import CancelOrder
+from investiq.refactoring.contracts.envelopes import EventEnvelope
+from investiq.refactoring.contracts.inputs.market import MarketTradeReceived
+from investiq.refactoring.contracts.inputs.broker import OrderStatusReceived
+from investiq.refactoring.contracts.inputs.broker import ExecutionReceived
+from investiq.refactoring.contracts.inputs.broker import ExecutionCommissionReceived
+from investiq.refactoring.contracts.envelopes import CommandEnvelope
+from investiq.refactoring.contracts.commands.orders import SubmitOrder
+from investiq.refactoring.contracts.commands.orders import SubmitBracket
+from investiq.refactoring.contracts.commands.orders import ModifyOrder
+from investiq.refactoring.contracts.commands.orders import CancelOrder
 
 
 PayloadT = TypeVar("PayloadT", MarketTradeReceived, OrderStatusReceived,
