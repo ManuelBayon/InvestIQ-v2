@@ -7,6 +7,7 @@ from ib_insync import IB, Stock, Trade
 
 from investiq.contracts.commands.orders import SubmitOrder
 from investiq.contracts.identities import CommandId, OrderId
+from investiq.contracts.inputs.broker import OrderStatusReceived
 from investiq.contracts.orders.execution import Limit, Market
 from investiq.contracts.orders.specifications import OrderSpec
 from investiq.contracts.orders.types import Side, TimeInForce
@@ -22,8 +23,8 @@ SYMBOL = "AAPL"
 LIMIT_PRICE = 25000
 
 
-def on_status(trade: Trade) -> None:
-    print(f"orderId={trade.order.orderId} status={trade.orderStatus.status}")
+def on_status(event: OrderStatusReceived) -> None:
+    print(f"orderId={event.order_id} status={event.status}")
 
 
 async def main() -> None:
@@ -55,13 +56,13 @@ async def main() -> None:
             ),
             registry=IBKROrderRegistry(),
             account=PAPER_ACCOUNT,
-            on_order_status=on_status,
-            on_fill=print,
-            on_commission_report=print,
+            publish_order_status=on_status,
+            publish_execution=print,
+            publish_commission=print,
         )
 
         await asyncio.to_thread(adapter.dispatch, command)
-        await asyncio.sleep(60)
+        await asyncio.sleep(5)
 
     finally:
         ib.disconnect()

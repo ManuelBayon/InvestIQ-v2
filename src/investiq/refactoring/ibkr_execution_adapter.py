@@ -2,8 +2,11 @@
 
 import asyncio
 from collections.abc import Callable
+from datetime import timezone
+from decimal import Decimal
 
 from ib_insync import IB, CommissionReport, Fill, Trade
+from ib_insync.util import UNSET_DOUBLE
 
 from investiq.contracts.commands.orders import (
     CancelOrder,
@@ -11,11 +14,27 @@ from investiq.contracts.commands.orders import (
     SubmitBracket,
     SubmitOrder,
 )
+from investiq.contracts.identities import OrderId
+from investiq.contracts.inputs.broker import ExecutionReceived, ExecutionCommissionReceived, OrderStatusReceived
+from investiq.contracts.orders.types import Side, OrderStatus
 from investiq.refactoring.execution_port import ExecutionPort, OrderCommand
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_mapping import build_order, build_bracket_orders, build_modified_order
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry
 
+_IBKR_EXECUTION_SIDES = {"BOT": Side.BUY, "SLD": Side.SELL}
+
+_IBKR_ORDER_STATUSES = {
+    "ApiPending": OrderStatus.PENDING_SUBMIT,
+    "PendingSubmit": OrderStatus.PENDING_SUBMIT,
+    "PreSubmitted": OrderStatus.HELD,
+    "Submitted": OrderStatus.WORKING,
+    "PendingCancel": OrderStatus.PENDING_CANCEL,
+    "ApiCancelled": OrderStatus.CANCELLED,
+    "Cancelled": OrderStatus.CANCELLED,
+    "Filled": OrderStatus.FILLED,
+    "Inactive": OrderStatus.INACTIVE,
+}
 
 class IBKRExecutionAdapter(ExecutionPort):
     """Receive canonical commands and schedule processing on the IBKR loop.
@@ -36,9 +55,9 @@ class IBKRExecutionAdapter(ExecutionPort):
         instruments: IBKRInstruments,
         registry: IBKROrderRegistry,
         account: str,
-        on_order_status: Callable[[Trade], None],
-        on_fill: Callable[[Trade, Fill], None],
-        on_commission_report: Callable[[Trade, Fill, CommissionReport], None],
+        publish_order_status: Callable[[OrderStatusReceived], None],
+        publish_execution: Callable[[ExecutionReceived], None],
+        publish_commission: Callable[[ExecutionCommissionReceived], None],
     ) -> None:
         self._loop = asyncio.get_running_loop()
 
@@ -50,9 +69,9 @@ class IBKRExecutionAdapter(ExecutionPort):
         self._instruments = instruments
         self._registry = registry
         self._account = account
-        self._on_order_status = on_order_status
-        self._on_fill = on_fill
-        self._on_commission_report = on_commission_report
+        self._publish_order_status = publish_order_status
+        self._publish_execution = publish_execution
+        self._publish_commission = publish_commission
 
 
     def dispatch(self, command: OrderCommand) -> None:
@@ -117,9 +136,14 @@ class IBKRExecutionAdapter(ExecutionPort):
         )
 
 
-    def _subscribe_to_trade(self, trade: Trade) -> None:
-        trade.statusEvent += self._on_order_status
-        trade.fillEvent += self._on_fill
+    def _subscribe_to_trade(
+            self,
+            trade: Trade,
+            order_id: OrderId,
+            symbol: str
+    ) -> None:
+        self._subscribe_to_fills(trade, order_id, symbol)
+        self._subscribe_to_order_status(trade, order_id),
         trade.commissionReportEvent += self._on_commission_report
 
 
@@ -142,7 +166,7 @@ class IBKRExecutionAdapter(ExecutionPort):
 
         trade = self._ib.placeOrder(contract, order)
         self._registry.attach_trade(command.order_id, trade)
-        self._subscribe_to_trade(trade)
+        self._subscribe_to_trade(trade, command.order_id, command.spec.symbol)
 
 
     def _submit_bracket(self, command: SubmitBracket) -> None:
@@ -170,7 +194,7 @@ class IBKRExecutionAdapter(ExecutionPort):
         for order_id, order in prepared:
             trade = self._ib.placeOrder(contract, order)
             self._registry.attach_trade(order_id, trade)
-            self._subscribe_to_trade(trade)
+            self._subscribe_to_trade(trade, order_id, command.spec.entry.symbol)
 
 
     def _cancel_order(self, command: CancelOrder) -> None:
@@ -186,3 +210,66 @@ class IBKRExecutionAdapter(ExecutionPort):
             raise RuntimeError(f"Order is already done: {command.order_id.value}")
         updated = build_modified_order(trade.order, command)
         self._ib.placeOrder(trade.contract, updated)
+
+    def _subscribe_to_fills(
+            self,
+            trade: Trade,
+            order_id: OrderId,
+            symbol: str
+    ) -> None:
+        """Subscribe to this trade's fills and publish canonical execution events."""
+
+        def on_fill(_trade:Trade, fill:Fill) -> None:
+            execution = fill.execution
+            if execution.time.utcoffset() is None:
+                raise ValueError("IBKR execution timestamp has no timezone")
+
+            event = ExecutionReceived(
+                order_id=order_id,
+                execution_id=execution.execId,
+                symbol=symbol,
+                timestamp_utc=execution.time.astimezone(timezone.utc),
+                side=_IBKR_EXECUTION_SIDES[execution.side],
+                quantity=Decimal(str(execution.shares)),
+                price=Decimal(str(execution.price))
+            )
+            self._publish_execution(event)
+
+        trade.fillEvent += on_fill
+
+
+    def _on_commission_report(
+            self,
+            trade: Trade,
+            fill: Fill,
+            report: CommissionReport
+    ) -> None:
+        """Normalize and publish an IBKR commission report keyed by execution ID."""
+        if report.commission == UNSET_DOUBLE:
+            raise ValueError("IBKR commission amount is unset")
+        event  = ExecutionCommissionReceived(
+            execution_id=report.execId,
+            currency=report.currency.strip().upper(),
+            commission=Decimal(str(report.commission))
+        )
+        self._publish_commission(event)
+
+    def _subscribe_to_order_status(self, trade: Trade, order_id: OrderId) -> None:
+        """Publish canonical status observations for this trade."""
+
+        def on_status(updated_trade: Trade) -> None:
+            snapshot = updated_trade.orderStatus
+            status = _IBKR_ORDER_STATUSES.get(snapshot.status)
+
+            if status is None:
+                raise ValueError(f"Unsupported IBKR order status: {snapshot.status!r}")
+
+            event = OrderStatusReceived(
+                order_id=order_id,
+                status=status,
+                filled_quantity=Decimal(str(snapshot.filled)),
+                remaining_quantity=Decimal(str(snapshot.remaining)),
+            )
+            self._publish_order_status(event)
+
+        trade.statusEvent += on_status
