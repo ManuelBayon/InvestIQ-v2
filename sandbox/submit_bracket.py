@@ -7,8 +7,8 @@ from uuid import uuid4
 from ib_insync import IB, Stock, Trade, Fill, CommissionReport
 
 from investiq.refactoring.contracts.commands.orders import SubmitBracket
-from investiq.refactoring.contracts import CommandId, OrderId
-from investiq.refactoring.contracts import Limit, StopMarket, Market
+from investiq.refactoring.contracts.identities import CommandId, OrderId
+from investiq.refactoring.contracts.orders.execution import Limit, StopMarket, Market
 from investiq.refactoring.contracts.orders.specifications import OrderSpec, BracketSpec
 from investiq.refactoring.contracts.orders.types import Side, TimeInForce
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter

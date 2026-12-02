@@ -6,8 +6,8 @@ from uuid import uuid4
 from ib_insync import IB, Stock, Trade
 
 from investiq.refactoring.contracts.commands.orders import CancelOrder, ModifyOrder, SubmitOrder
-from investiq.refactoring.contracts import CommandId, OrderId
-from investiq.refactoring.contracts import Limit
+from investiq.refactoring.contracts.identities import CommandId, OrderId
+from investiq.refactoring.contracts.orders.execution import Limit
 from investiq.refactoring.contracts.orders.specifications import OrderSpec
 from investiq.refactoring.contracts.orders.types import Side, TimeInForce
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter

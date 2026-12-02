@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from ib_insync import Trade
 
-from investiq.refactoring.contracts import OrderId
+from investiq.refactoring.contracts.identities import OrderId
 
 
 @dataclass(slots=True)

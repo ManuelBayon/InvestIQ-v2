@@ -7,8 +7,8 @@ from ib_insync import LimitOrder, MarketOrder, Order, StopOrder
 from ib_insync.util import UNSET_DOUBLE
 
 from investiq.refactoring.contracts.commands.orders import ModifyOrder
-from investiq.refactoring.contracts import OrderId
-from investiq.refactoring.contracts import Limit, Market, StopMarket
+from investiq.refactoring.contracts.identities import OrderId
+from investiq.refactoring.contracts.orders.execution import Limit, Market, StopMarket
 from investiq.refactoring.contracts.orders.specifications import OrderSpec
 
 

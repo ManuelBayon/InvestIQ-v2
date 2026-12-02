@@ -14,8 +14,8 @@ from investiq.refactoring.contracts.commands.orders import (
     SubmitBracket,
     SubmitOrder,
 )
-from investiq.refactoring.contracts import OrderId
-from investiq.refactoring.contracts.inputs import ExecutionReceived, ExecutionCommissionReceived, OrderStatusReceived
+from investiq.refactoring.contracts.identities import OrderId
+from investiq.refactoring.contracts.inputs.broker import ExecutionReceived, ExecutionCommissionReceived, OrderStatusReceived
 from investiq.refactoring.contracts.orders.types import Side, OrderStatus
 from investiq.refactoring.execution_port import ExecutionPort, OrderCommand
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
