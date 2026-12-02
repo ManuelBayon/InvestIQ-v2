@@ -57,8 +57,10 @@ async def main() -> None:
             registry=IBKROrderRegistry(),
             account=PAPER_ACCOUNT,
             publish_order_status=on_status,
+            publish_order_terms=print,
             publish_execution=print,
             publish_commission=print,
+            publish_request_rejected=print,
         )
 
         await asyncio.to_thread(adapter.dispatch, command)

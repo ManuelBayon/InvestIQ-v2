@@ -8,7 +8,8 @@ from ib_insync.util import UNSET_DOUBLE
 
 from investiq.refactoring.contracts.commands.orders import ModifyOrder
 from investiq.refactoring.contracts.identities import OrderId
-from investiq.refactoring.contracts.orders.execution import Limit, Market, StopMarket
+from investiq.refactoring.contracts.inputs.broker import OrderTermsReceived
+from investiq.refactoring.contracts.orders.execution import ExecutionSpec, Limit, Market, StopMarket
 from investiq.refactoring.contracts.orders.specifications import OrderSpec
 
 
@@ -18,6 +19,32 @@ def _to_ib_number(value: Decimal) -> float:
     if not isfinite(number) or number == UNSET_DOUBLE or Decimal(str(number)) != value:
         raise ValueError(f"Value cannot be represented in an IBKR order: {value}")
     return number
+
+
+def _from_ib_number(value: float) -> Decimal:
+    """Reject the IBKR unset sentinel before canonical decimal validation."""
+    if value == UNSET_DOUBLE:
+        raise ValueError("IBKR order term is unset")
+    return Decimal(str(value))
+
+
+def build_order_terms(order_id: OrderId, order: Order) -> OrderTermsReceived:
+    """Snapshot the supported terms reported in an IBKR openOrder callback."""
+    execution: ExecutionSpec
+    if order.orderType == "MKT":
+        execution = Market()
+    elif order.orderType == "LMT":
+        execution = Limit(_from_ib_number(order.lmtPrice))
+    elif order.orderType == "STP":
+        execution = StopMarket(_from_ib_number(order.auxPrice))
+    else:
+        raise NotImplementedError(f"Unsupported IBKR order type: {order.orderType!r}")
+
+    return OrderTermsReceived(
+        order_id=order_id,
+        total_quantity=_from_ib_number(order.totalQuantity),
+        execution=execution,
+    )
 
 
 def build_order(

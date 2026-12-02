@@ -3,11 +3,18 @@
 from dataclasses import dataclass
 from decimal import Decimal
 from investiq.refactoring.contracts.identities import OrderId
-from investiq.refactoring.contracts.orders.types import OrderStatus
+from investiq.refactoring.contracts.orders.types import OrderStatus, RequestKind
 from datetime import datetime
 from investiq.refactoring.contracts._validation import require_utc
 from investiq.refactoring.contracts.orders.types import Side
+from investiq.refactoring.contracts.orders.execution import (
+    ExecutionSpec,
+    Limit,
+    Market,
+    StopMarket,
+)
 from investiq.refactoring.contracts._validation import require_decimal, require_text
+from investiq.refactoring.contracts.orders.types import RejectionReason
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +48,31 @@ class OrderStatusReceived:
             require_decimal(value, name)
             if value < 0:
                 raise ValueError(f"{name} must be non-negative")
+
+
+@dataclass(frozen=True, slots=True)
+class OrderTermsReceived:
+    """Broker-reported execution terms of an existing canonical order.
+
+    - total_quantity includes prior executions on this order.
+    - execution describes the reported modality and its applicable price parameter.
+
+    Repeated observations are permitted. Command correlation belongs to
+    the engine; construction does not establish a command outcome.
+    """
+
+    order_id: OrderId
+    total_quantity: Decimal
+    execution: ExecutionSpec
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.order_id, OrderId):
+            raise TypeError("order_id must be an OrderId")
+        require_decimal(self.total_quantity, "total_quantity")
+        if self.total_quantity <= 0:
+            raise ValueError("total_quantity must be strictly positive")
+        if not isinstance(self.execution, (Market, Limit, StopMarket)):
+            raise TypeError("execution must be Market, Limit or StopMarket")
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,3 +141,32 @@ class ExecutionCommissionReceived:
         require_text(self.execution_id, "execution_id")
         require_decimal(self.commission, "commission")
         require_text(self.currency, "currency")
+
+
+@dataclass(frozen=True, slots=True)
+class OrderRequestRejected:
+    """An explicitly reported rejection concerning an order request.
+
+    request_kind is None when the response does not establish the operation.
+    The engine correlates this observation with its pending commands.
+    """
+
+    order_id: OrderId
+    request_kind: RequestKind | None
+    reason: RejectionReason
+    source_code: str
+    message: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.order_id, OrderId):
+            raise TypeError("order_id must be an OrderId")
+
+        if self.request_kind is not None:
+            if not isinstance(self.request_kind, RequestKind):
+                raise TypeError("request_kind must be a RequestKind or None")
+
+        if not isinstance(self.reason, RejectionReason):
+            raise TypeError("reason must be a RejectionReason")
+
+        require_text(self.source_code, "source_code")
+        require_text(self.message, "message")

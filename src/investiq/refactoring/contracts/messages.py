@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from typing import Generic, TypeVar
 from investiq.refactoring.contracts.envelopes import EventEnvelope
 from investiq.refactoring.contracts.inputs.market import MarketTradeReceived
-from investiq.refactoring.contracts.inputs.broker import OrderStatusReceived
+from investiq.refactoring.contracts.inputs.broker import OrderStatusReceived, OrderRequestRejected
+from investiq.refactoring.contracts.inputs.broker import OrderTermsReceived
 from investiq.refactoring.contracts.inputs.broker import ExecutionReceived
 from investiq.refactoring.contracts.inputs.broker import ExecutionCommissionReceived
 from investiq.refactoring.contracts.envelopes import CommandEnvelope
@@ -14,8 +15,15 @@ from investiq.refactoring.contracts.commands.orders import ModifyOrder
 from investiq.refactoring.contracts.commands.orders import CancelOrder
 
 
-PayloadT = TypeVar("PayloadT", MarketTradeReceived, OrderStatusReceived,
-                   ExecutionReceived, ExecutionCommissionReceived)
+PayloadT = TypeVar(
+    "PayloadT",
+    ExecutionReceived,
+    ExecutionCommissionReceived,
+    OrderStatusReceived,
+    OrderTermsReceived,
+    OrderRequestRejected,
+    MarketTradeReceived,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,13 +39,20 @@ class Event(Generic[PayloadT]):
     def __post_init__(self) -> None:
         if not isinstance(self.envelope, EventEnvelope):
             raise TypeError("envelope must be an EventEnvelope")
-        if not isinstance(self.payload, (MarketTradeReceived, OrderStatusReceived,
-                                         ExecutionReceived, ExecutionCommissionReceived)):
+        if not isinstance(
+                self.payload,
+                (ExecutionReceived,
+                 ExecutionCommissionReceived,
+                 OrderStatusReceived,
+                 OrderTermsReceived,
+                 OrderRequestRejected,
+                 MarketTradeReceived,)
+        ):
             raise TypeError("payload must be a supported canonical input")
 
 
-CommandT = TypeVar("CommandT", SubmitOrder, SubmitBracket, ModifyOrder, CancelOrder)
 
+CommandT = TypeVar("CommandT", SubmitOrder, SubmitBracket, ModifyOrder, CancelOrder)
 
 @dataclass(frozen=True, slots=True)
 class RecordedCommand(Generic[CommandT]):

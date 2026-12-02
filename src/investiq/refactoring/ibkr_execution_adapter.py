@@ -5,7 +5,7 @@ from collections.abc import Callable
 from datetime import timezone
 from decimal import Decimal
 
-from ib_insync import IB, CommissionReport, Fill, Trade
+from ib_insync import IB, CommissionReport, Fill, Trade, Contract
 from ib_insync.util import UNSET_DOUBLE
 
 from investiq.refactoring.contracts.commands.orders import (
@@ -15,11 +15,14 @@ from investiq.refactoring.contracts.commands.orders import (
     SubmitOrder,
 )
 from investiq.refactoring.contracts.identities import OrderId
-from investiq.refactoring.contracts.inputs.broker import ExecutionReceived, ExecutionCommissionReceived, OrderStatusReceived
-from investiq.refactoring.contracts.orders.types import Side, OrderStatus
+from investiq.refactoring.contracts.inputs.broker import ExecutionReceived, ExecutionCommissionReceived, \
+    OrderStatusReceived, OrderRequestRejected
+from investiq.refactoring.contracts.inputs.broker import OrderTermsReceived
+from investiq.refactoring.contracts.orders.types import Side, OrderStatus, RequestKind, RejectionReason
 from investiq.refactoring.execution_port import ExecutionPort, OrderCommand
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_mapping import build_order, build_bracket_orders, build_modified_order
+from investiq.refactoring.ibkr_order_mapping import build_order_terms
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry
 
 _IBKR_EXECUTION_SIDES = {"BOT": Side.BUY, "SLD": Side.SELL}
@@ -36,6 +39,14 @@ _IBKR_ORDER_STATUSES = {
     "Inactive": OrderStatus.INACTIVE,
 }
 
+_IBKR_REQUEST_REJECTIONS = {
+    104: (RequestKind.MODIFY, RejectionReason.ORDER_ALREADY_FILLED),
+    105: (RequestKind.MODIFY, RejectionReason.ORDER_PARAMETERS_MISMATCH),
+    10147: (RequestKind.CANCEL, RejectionReason.ORDER_NOT_FOUND),
+    10148: (RequestKind.CANCEL, RejectionReason.ORDER_ALREADY_FILLED),
+    201: (None, RejectionReason.UNSPECIFIED),
+}
+
 class IBKRExecutionAdapter(ExecutionPort):
     """Receive canonical commands and schedule processing on the IBKR loop.
 
@@ -43,9 +54,9 @@ class IBKRExecutionAdapter(ExecutionPort):
     The bootstrap owns that association and the connection lifecycle. Capturing
     the current loop does not independently establish ownership of the client.
 
-    Only dispatch() may be called from another thread. This increment submits
-    individual market and limit orders. The supplied Trade callbacks run on
-    the owning IBKR loop and must return promptly.
+    Only dispatch() may be called from another thread. Canonical publishers
+    run on the owning IBKR loop and must return promptly. One adapter owns
+    the execution callbacks for this session and its registered orders.
     """
 
     def __init__(
@@ -55,9 +66,11 @@ class IBKRExecutionAdapter(ExecutionPort):
         instruments: IBKRInstruments,
         registry: IBKROrderRegistry,
         account: str,
-        publish_order_status: Callable[[OrderStatusReceived], None],
-        publish_execution: Callable[[ExecutionReceived], None],
         publish_commission: Callable[[ExecutionCommissionReceived], None],
+        publish_execution: Callable[[ExecutionReceived], None],
+        publish_order_status: Callable[[OrderStatusReceived], None],
+        publish_order_terms: Callable[[OrderTermsReceived], None],
+        publish_request_rejected: Callable[[OrderRequestRejected], None],
     ) -> None:
         self._loop = asyncio.get_running_loop()
 
@@ -69,9 +82,26 @@ class IBKRExecutionAdapter(ExecutionPort):
         self._instruments = instruments
         self._registry = registry
         self._account = account
-        self._publish_order_status = publish_order_status
-        self._publish_execution = publish_execution
+
         self._publish_commission = publish_commission
+        self._publish_execution = publish_execution
+        self._publish_order_status = publish_order_status
+        self._publish_order_terms = publish_order_terms
+        self._publish_request_rejected = publish_request_rejected
+
+        self._ib.openOrderEvent += self._on_open_order
+        self._ib.errorEvent += self._on_broker_error
+
+    def _on_open_order(self, trade: Trade) -> None:
+        """Publish reported terms for registered orders and ignore other orders."""
+        order = trade.order
+        order_id = self._registry.get_order_id(order.clientId, order.orderId)
+        if order_id is None:
+            return
+
+        self._publish_order_terms(
+            build_order_terms(order_id, order)
+        )
 
 
     def dispatch(self, command: OrderCommand) -> None:
@@ -273,3 +303,29 @@ class IBKRExecutionAdapter(ExecutionPort):
             self._publish_order_status(event)
 
         trade.statusEvent += on_status
+
+    def _on_broker_error(
+            self,
+            req_id: int,
+            error_code: int,
+            error_message: str,
+            _contract: Contract | None,
+    ) -> None:
+        """Publish classified request rejections for registered orders."""
+        if error_code not in _IBKR_REQUEST_REJECTIONS:
+            return
+
+        order_id = self._registry.get_order_id(self._client_id, req_id)
+        if order_id is None:
+            return
+
+        request_kind, reason = _IBKR_REQUEST_REJECTIONS[error_code]
+
+        event = OrderRequestRejected(
+            order_id=order_id,
+            request_kind=request_kind,
+            reason=reason,
+            source_code=str(error_code),
+            message=error_message,
+        )
+        self._publish_request_rejected(event)

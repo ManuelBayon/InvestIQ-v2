@@ -52,3 +52,18 @@ class OrderStatus(StrEnum):
 
     # Inactive without sufficient information to establish a specific cause.
     INACTIVE = "INACTIVE"
+
+
+class RejectionReason(StrEnum):
+    ORDER_ALREADY_FILLED = "ORDER_ALREADY_FILLED"
+    ORDER_NOT_FOUND = "ORDER_NOT_FOUND"
+    ORDER_PARAMETERS_MISMATCH = "ORDER_PARAMETERS_MISMATCH"
+    UNSPECIFIED = "UNSPECIFIED"
+
+
+class RequestKind(StrEnum):
+    """Kind of order request identified by a broker response."""
+
+    SUBMIT = "SUBMIT"
+    MODIFY = "MODIFY"
+    CANCEL = "CANCEL"

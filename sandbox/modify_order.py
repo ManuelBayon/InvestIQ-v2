@@ -3,11 +3,11 @@ from decimal import Decimal
 from os import environ
 from uuid import uuid4
 
-from ib_insync import IB, Stock, Trade
+from ib_insync import IB, Stock
 
 from investiq.refactoring.contracts.commands.orders import CancelOrder, ModifyOrder, SubmitOrder
 from investiq.refactoring.contracts.identities import CommandId, OrderId
-from investiq.refactoring.contracts.inputs.broker import OrderStatusReceived
+from investiq.refactoring.contracts.inputs.broker import OrderStatusReceived, OrderTermsReceived
 from investiq.refactoring.contracts.orders.execution import Limit
 from investiq.refactoring.contracts.orders.specifications import OrderSpec
 from investiq.refactoring.contracts.orders.types import OrderStatus, Side, TimeInForce
@@ -33,27 +33,26 @@ async def main() -> None:
     new_price_seen = asyncio.Event()
     cancelled = asyncio.Event()
 
-    def on_open_order(trade: Trade) -> None:
-        try:
-            target = registry.get_trade(order_id)
-        except (KeyError, RuntimeError):
+    def on_order_terms(event: OrderTermsReceived) -> None:
+        """Observe the broker-reported limit price through canonical input."""
+        if event.order_id != order_id:
             return
 
-        if trade is not target:
-            return
+        if not isinstance(event.execution, Limit):
+            raise RuntimeError("Expected broker-reported limit order terms")
 
-        price = trade.order.lmtPrice
+        price = event.execution.limit_price
         if price == INITIAL_PRICE:
             initial_price_seen.set()
-            print(f"OpenOrder: InitialPrice orderId={trade.order.orderId} lmtPrice={price}")
+            print(f"OrderTerms: InitialPrice orderId={event.order_id.value} lmtPrice={price}")
         elif price == NEW_PRICE:
-            print(f"OpenOrder: NewPrice orderId={trade.order.orderId} lmtPrice={price}")
+            print(f"OrderTerms: NewPrice orderId={event.order_id.value} lmtPrice={price}")
             new_price_seen.set()
 
 
     def on_status(event: OrderStatusReceived) -> None:
         """Observe canonical cancellation of the order being modified."""
-        print(f"orderId={event.order_id.value}, status={event.status}")
+        print(f"OnStatus: orderId={event.order_id.value}, status={event.status}")
         if (
             event.order_id == order_id
             and event.status == OrderStatus.CANCELLED
@@ -62,22 +61,22 @@ async def main() -> None:
 
 
     ib = IB()
-    ib.errorEvent += print
 
     try:
         await ib.connectAsync("127.0.0.1", PORT, clientId=CLIENT_ID)
         if paper_account not in ib.managedAccounts():
-            raise RuntimeError("Le compte Paper attendu est absent de la session TWS")
+            raise RuntimeError("Awaited paper account is missing from current TWS session.")
 
-        ib.openOrderEvent += on_open_order
         adapter = IBKRExecutionAdapter(
             ib,
             instruments=IBKRInstruments({SYMBOL: Stock(SYMBOL, "SMART", "USD")}),
             registry=registry,
             account=paper_account,
             publish_order_status=on_status,
+            publish_order_terms=on_order_terms,
             publish_execution=print,
             publish_commission=print,
+            publish_request_rejected=print,
         )
 
         adapter.dispatch(

@@ -69,8 +69,10 @@ async def main() -> None:
             registry=registry,
             account=paper_account,
             publish_order_status=on_status,
+            publish_order_terms=print,
             publish_execution=print,
             publish_commission=print,
+            publish_request_rejected=print,
         )
 
         submit = SubmitOrder(

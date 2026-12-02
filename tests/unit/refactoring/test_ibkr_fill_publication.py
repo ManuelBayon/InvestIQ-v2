@@ -3,10 +3,11 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from unittest.mock import Mock
 
+from eventkit import Event
 from ib_insync import CommissionReport, Execution, Fill, IB, Stock, Trade
 
-from investiq.refactoring.contracts import OrderId
-from investiq.refactoring.contracts.inputs import ExecutionReceived
+from investiq.refactoring.contracts.identities import OrderId
+from investiq.refactoring.contracts.inputs.broker import ExecutionReceived
 from investiq.refactoring.contracts.orders.types import Side
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
@@ -24,12 +25,16 @@ def test_ibkr_fill_event_publishes_canonical_execution() -> None:
         ib.client = Mock()
         ib.client.isReady.return_value = True
         ib.client.clientId = 1
+        ib.openOrderEvent = Event("openOrderEvent")
+        ib.errorEvent = Event("errorEvent")
         adapter = IBKRExecutionAdapter(
             ib,
             instruments=IBKRInstruments({"AAPL": contract}),
             registry=IBKROrderRegistry(),
             account="paper-test",
             publish_order_status=Mock(),
+            publish_order_terms=Mock(),
+            publish_request_rejected=Mock(),
             publish_execution=published.append,
             publish_commission=Mock(),
         )

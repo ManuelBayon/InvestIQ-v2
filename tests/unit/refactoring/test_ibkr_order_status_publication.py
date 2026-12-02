@@ -3,10 +3,11 @@ from decimal import Decimal
 from unittest.mock import Mock
 
 import pytest
+from eventkit import Event
 from ib_insync import IB, Stock, Trade
 
-from investiq.refactoring.contracts import OrderId
-from investiq.refactoring.contracts.inputs import OrderStatusReceived
+from investiq.refactoring.contracts.identities import OrderId
+from investiq.refactoring.contracts.inputs.broker import OrderStatusReceived
 from investiq.refactoring.contracts.orders.types import OrderStatus
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
@@ -18,12 +19,16 @@ def _make_adapter(published: list[OrderStatusReceived]) -> IBKRExecutionAdapter:
     ib.client = Mock()
     ib.client.isReady.return_value = True
     ib.client.clientId = 1
+    ib.openOrderEvent = Event("openOrderEvent")
+    ib.errorEvent = Event("errorEvent")
     return IBKRExecutionAdapter(
         ib,
         instruments=IBKRInstruments({"AAPL": Stock("AAPL", "SMART", "USD")}),
         registry=IBKROrderRegistry(),
         account="paper-test",
         publish_order_status=published.append,
+        publish_order_terms=Mock(),
+        publish_request_rejected=Mock(),
         publish_execution=Mock(),
         publish_commission=Mock(),
     )

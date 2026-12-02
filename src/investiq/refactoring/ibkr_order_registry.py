@@ -19,7 +19,7 @@ class IBKROrderRegistry:
 
     def __init__(self) -> None:
         self._by_order_id: dict[OrderId, _OrderBinding] = {}
-        self._broker_keys: set[tuple[int, int]] = set()
+        self._by_broker_key: dict[tuple[int, int], OrderId] = {}
 
     def reserve(
             self,
@@ -34,10 +34,10 @@ class IBKROrderRegistry:
         broker_key = (client_id, broker_order_id)
         if order_id in self._by_order_id:
             raise ValueError(f"Canonical order ID already reserved: {order_id}")
-        if broker_key in self._broker_keys:
+        if broker_key in self._by_broker_key:
             raise ValueError(f"IBKR order identity already reserved: {broker_key}")
         self._by_order_id[order_id] = _OrderBinding(client_id, broker_order_id)
-        self._broker_keys.add(broker_key)
+        self._by_broker_key[broker_key] = order_id
 
     def reserve_many(
             self,
@@ -47,7 +47,7 @@ class IBKROrderRegistry:
     ) -> None:
         """Validate all order identities before registering any of them."""
         bindings: dict[OrderId, _OrderBinding] = {}
-        broker_keys: set[tuple[int, int]] = set()
+        broker_keys: dict[tuple[int, int], OrderId] = {}
 
         for order_id, broker_id in orders:
             if broker_id <= 0:
@@ -56,14 +56,18 @@ class IBKROrderRegistry:
                 raise ValueError(f"Canonical order ID already reserved: {order_id}")
 
             key = (client_id, broker_id)
-            if key in self._broker_keys or key in broker_keys:
+            if key in self._by_broker_key or key in broker_keys:
                 raise ValueError(f"IBKR order identity already reserved: {key}")
 
             bindings[order_id] = _OrderBinding(client_id, broker_id)
-            broker_keys.add(key)
+            broker_keys[key] = order_id
 
         self._by_order_id.update(bindings)
-        self._broker_keys.update(broker_keys)
+        self._by_broker_key.update(broker_keys)
+
+    def get_order_id(self, client_id: int, broker_order_id: int) -> OrderId | None:
+        """Resolve a broker reference, returning None for unregistered orders."""
+        return self._by_broker_key.get((client_id, broker_order_id))
 
 
     def attach_trade(

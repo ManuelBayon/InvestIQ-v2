@@ -25,7 +25,7 @@ PAPER_ACCOUNT = environ["INVESTIQ_IBKR_PAPER_ACCOUNT"]
 PORT = 7497
 CLIENT_ID = 1
 SYMBOL = "AAPL"
-QUANTITY = "500"
+QUANTITY = "1"
 LIMIT_PRICE = "320"
 TP_PRICE = "330"
 SL_PRICE = "310"
@@ -92,8 +92,10 @@ async def main() -> None:
             registry=IBKROrderRegistry(),
             account=PAPER_ACCOUNT,
             publish_order_status=on_status,
+            publish_order_terms=print,
             publish_execution=on_fill,
             publish_commission=on_commission_report,
+            publish_request_rejected=print,
         )
 
         await asyncio.to_thread(adapter.dispatch, command)
