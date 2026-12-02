@@ -7,9 +7,10 @@ from ib_insync import IB, Stock, Trade
 
 from investiq.refactoring.contracts.commands.orders import CancelOrder, ModifyOrder, SubmitOrder
 from investiq.refactoring.contracts.identities import CommandId, OrderId
+from investiq.refactoring.contracts.inputs.broker import OrderStatusReceived
 from investiq.refactoring.contracts.orders.execution import Limit
 from investiq.refactoring.contracts.orders.specifications import OrderSpec
-from investiq.refactoring.contracts.orders.types import Side, TimeInForce
+from investiq.refactoring.contracts.orders.types import OrderStatus, Side, TimeInForce
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry
@@ -41,19 +42,24 @@ async def main() -> None:
         if trade is not target:
             return
 
-        price = Decimal(str(trade.order.lmtPrice))
-        print(f"openOrder orderId={trade.order.orderId} lmtPrice={price}")
-
+        price = trade.order.lmtPrice
         if price == INITIAL_PRICE:
             initial_price_seen.set()
+            print(f"OpenOrder: InitialPrice orderId={trade.order.orderId} lmtPrice={price}")
         elif price == NEW_PRICE:
+            print(f"OpenOrder: NewPrice orderId={trade.order.orderId} lmtPrice={price}")
             new_price_seen.set()
 
-    def on_status(trade: Trade) -> None:
-        status = trade.orderStatus.status
-        print(f"orderId={trade.order.orderId} status={status}")
-        if status in {"Cancelled", "ApiCancelled"}:
+
+    def on_status(event: OrderStatusReceived) -> None:
+        """Observe canonical cancellation of the order being modified."""
+        print(f"orderId={event.order_id.value}, status={event.status}")
+        if (
+            event.order_id == order_id
+            and event.status == OrderStatus.CANCELLED
+        ):
             cancelled.set()
+
 
     ib = IB()
     ib.errorEvent += print
@@ -69,9 +75,9 @@ async def main() -> None:
             instruments=IBKRInstruments({SYMBOL: Stock(SYMBOL, "SMART", "USD")}),
             registry=registry,
             account=paper_account,
-            on_order_status=on_status,
-            on_fill=print,
-            on_commission_report=print,
+            publish_order_status=on_status,
+            publish_execution=print,
+            publish_commission=print,
         )
 
         adapter.dispatch(

@@ -2,15 +2,17 @@
 
 import asyncio
 from decimal import Decimal
+from os import environ
 from uuid import uuid4
 
-from ib_insync import IB, Trade, OrderStatus, Future
+from ib_insync import IB, Future
 
 from investiq.refactoring.contracts.commands.orders import CancelOrder, SubmitOrder
 from investiq.refactoring.contracts.identities import CommandId, OrderId
+from investiq.refactoring.contracts.inputs.broker import OrderStatusReceived
 from investiq.refactoring.contracts.orders.execution import Limit
 from investiq.refactoring.contracts.orders.specifications import OrderSpec
-from investiq.refactoring.contracts.orders.types import Side, TimeInForce
+from investiq.refactoring.contracts.orders.types import OrderStatus, Side, TimeInForce
 from investiq.refactoring.ibkr_execution_adapter import IBKRExecutionAdapter
 from investiq.refactoring.ibkr_instruments import IBKRInstruments
 from investiq.refactoring.ibkr_order_registry import IBKROrderRegistry
@@ -32,14 +34,24 @@ async def main() -> None:
     submitted = asyncio.Event()
     done = asyncio.Event()
 
-    def on_status(trade: Trade) -> None:
-        status = trade.orderStatus.status
-        print(f"orderId={trade.order.orderId} status={status}")
+    def on_status(event: OrderStatusReceived) -> None:
+        """Track readiness and completion of the targeted canonical order."""
+        print(
+            f"orderId={event.order_id.value}, status={event.status}, "
+            f"filled={event.filled_quantity}, remaining={event.remaining_quantity}"
+        )
+        if event.order_id != order_id:
+            return
 
-        if status in {OrderStatus.PreSubmitted, OrderStatus.Submitted}:
+        if event.status in {OrderStatus.HELD, OrderStatus.WORKING}:
             submitted.set()
 
-        elif trade.isDone() or status == OrderStatus.Inactive:
+        elif event.status in {
+            OrderStatus.CANCELLED,
+            OrderStatus.FILLED,
+            OrderStatus.INACTIVE,
+            OrderStatus.REJECTED,
+        }:
             done.set()
             submitted.set()
 
@@ -56,9 +68,9 @@ async def main() -> None:
             instruments=IBKRInstruments({SYMBOL: Future(symbol=SYMBOL, localSymbol="MNQZ6", exchange="CME", currency="USD")}),
             registry=registry,
             account=paper_account,
-            on_order_status=on_status,
-            on_fill=print,
-            on_commission_report=print,
+            publish_order_status=on_status,
+            publish_execution=print,
+            publish_commission=print,
         )
 
         submit = SubmitOrder(

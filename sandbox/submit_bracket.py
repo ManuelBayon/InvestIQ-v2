@@ -4,10 +4,15 @@ from decimal import Decimal
 from os import environ
 from uuid import uuid4
 
-from ib_insync import IB, Stock, Trade, Fill, CommissionReport
+from ib_insync import IB, Stock
 
 from investiq.refactoring.contracts.commands.orders import SubmitBracket
 from investiq.refactoring.contracts.identities import CommandId, OrderId
+from investiq.refactoring.contracts.inputs.broker import (
+    ExecutionCommissionReceived,
+    ExecutionReceived,
+    OrderStatusReceived,
+)
 from investiq.refactoring.contracts.orders.execution import Limit, StopMarket, Market
 from investiq.refactoring.contracts.orders.specifications import OrderSpec, BracketSpec
 from investiq.refactoring.contracts.orders.types import Side, TimeInForce
@@ -26,34 +31,27 @@ TP_PRICE = "330"
 SL_PRICE = "310"
 
 
-def on_status(trade: Trade) -> None:
-    order = trade.order
-    status = trade.orderStatus
+def on_status(event: OrderStatusReceived) -> None:
+    """Display the canonical state and quantities reported for a bracket leg."""
     print(
-        f"OnStatus: orderId={order.orderId}, parentId={order.parentId}, "
-        f"type={order.orderType}, status={status.status}, "
-        f"totalQuantity={order.totalQuantity}, "
-        f"filled={status.filled}, remaining={status.remaining}, "
-        f"whyHeld={status.whyHeld!r}"
+        f"OnStatus: orderId={event.order_id.value}, status={event.status}, "
+        f"filled={event.filled_quantity}, remaining={event.remaining_quantity}"
     )
 
 
-def on_fill(trade: Trade, fill: Fill) -> None:
-    execution = fill.execution
+def on_fill(event: ExecutionReceived) -> None:
+    """Display an individual canonical execution for a bracket leg."""
     print(
-        f"OnFill: "
-        f"orderId={trade.order.orderId}, "
-        f"shares={execution.shares}, "
-        f"cumQty={execution.cumQty}, "
-
-        f"totalQuantity={trade.order.totalQuantity}, "
-        f"filled={trade.orderStatus.filled}, "
-        f"remaining={trade.orderStatus.remaining}."
+        f"OnFill: orderId={event.order_id.value}, "
+        f"execId={event.execution_id}, side={event.side}, "
+        f"quantity={event.quantity}, price={event.price}, "
+        f"time={event.timestamp_utc}"
     )
 
 
-def on_commission_report(trade:Trade, fill:Fill, report:CommissionReport) -> None:
-    return
+def on_commission_report(event: ExecutionCommissionReceived) -> None:
+    """Display the canonical commission associated with an execution."""
+    print(event)
 
 
 async def main() -> None:
@@ -93,9 +91,9 @@ async def main() -> None:
             ),
             registry=IBKROrderRegistry(),
             account=PAPER_ACCOUNT,
-            on_order_status=on_status,
-            on_fill=on_fill,
-            on_commission_report=on_commission_report,
+            publish_order_status=on_status,
+            publish_execution=on_fill,
+            publish_commission=on_commission_report,
         )
 
         await asyncio.to_thread(adapter.dispatch, command)
